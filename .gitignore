@@ -1,0 +1,28 @@
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache and build files
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local settings and logs
+.env
+*.log
+
+# Generated data and outputs
+data/processed/
+outputs/
