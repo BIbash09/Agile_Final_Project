@@ -2,8 +2,7 @@
 
 This project loads, checks, and cleans the supplied NYC DOB NOW job applications dataset in a reproducible Jupyter notebook.
 
-**Author:** Bibash Gautam  
-**Contributors:** Atish Gurung, Bishal Dahal, and Milan Lamsal
+**Author:** Bibash Gautam, Atish Gurung, Bishal Dahal, and Milan Lamsal
 
 ## Project files
 
