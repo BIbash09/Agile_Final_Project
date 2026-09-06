@@ -1,0 +1,118 @@
+import streamlit as st
+import pandas as pd
+from pathlib import Path
+from io import BytesIO
+
+# Page configuration
+st.set_page_config(
+    page_title="NYC DOB NOW Dashboard",
+    page_icon="🏢",
+    layout="wide"
+)
+
+st.title("🏢 NYC DOB NOW Job Applications Dashboard")
+st.write("Interactive dashboard for analyzing NYC DOB NOW job applications.")
+
+
+# LOAD DATA
+
+@st.cache_data
+def load_data():
+    data_file = "data/DOB_NOW_Job_Applications_2024H2_2025.csv.xz"
+
+    dob_jobs = pd.read_csv(
+        data_file,
+        compression="xz",
+        dtype="string"
+    )
+
+    for column in ["Filing Date", "Approved Date"]:
+        if column in dob_jobs.columns:
+            dob_jobs[column] = pd.to_datetime(
+                dob_jobs[column],
+                format="mixed",
+                errors="coerce"
+            )
+
+    return dob_jobs
+
+# Load dataset
+dob_jobs = load_data()
+
+
+# SIDEBAR FILTER
+st.sidebar.header("Dashboard Filters")
+
+if "Borough" in dob_jobs.columns:
+    borough_list = sorted(
+        dob_jobs["Borough"].dropna().unique().tolist()
+    )
+
+    selected_borough = st.sidebar.multiselect(
+        "Select Borough",
+        options=borough_list,
+        default=borough_list
+    )
+
+    filtered_data = dob_jobs[
+        dob_jobs["Borough"].isin(selected_borough)
+    ]
+else:
+    filtered_data = dob_jobs
+
+
+
+
+from analysis import calculate_overview_kpis
+kpis = calculate_overview_kpis(filtered_data)
+
+st.header("Application Overview KPIs")
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric("Total Applications", f"{kpis['total_filings']:,}")
+col2.metric("Approved", f"{kpis['approved_count']:,}")
+
+rate = kpis["approval_rate_percent"]
+col3.metric("Approval Rate", "n/a" if rate is None else f"{rate}%")
+
+days = kpis["median_processing_days"]
+col4.metric(
+    "Median Days to Approval",
+    "n/a" if pd.isna(days) else f"{days:.1f}"
+)
+
+
+
+# DATA PREVIEW
+st.header("Application Status Analysis")
+st.write("This chart shows the number of applications for each filing status.")
+
+status_counts = (
+    filtered_data["Filing Status"]
+    .value_counts()
+    .head(10)
+)
+
+st.bar_chart(status_counts)
+
+# DATASET PREVIEW
+
+st.header("Dataset Preview")
+
+st.dataframe(
+    filtered_data.head(10),
+    use_container_width=True
+)
+
+
+
+
+# DATASET OVERVIEW
+
+st.header("Dataset Overview")
+
+col1, col2, col3 = st.columns(3)
+
+col1.metric("Total Rows", f"{len(filtered_data):,}")
+col2.metric("Total Columns", len(filtered_data.columns))
+col3.metric("Missing Values", f"{filtered_data.isna().sum().sum():,}")
