@@ -67,4 +67,38 @@ def calculate_overview_kpis(dob_jobs):
         "filings_with_processing_time": int(len(valid_days_taken)),
         "negative_duration_count": negative_duration_count,
     }
+
+def calculate_application_trends(dob_jobs):
+    """
+    Calculate monthly application counts based on Filing Date.
+
+    Returns:
+        pandas.DataFrame with:
+        - Month
+        - Applications
+    """
+
+    if "Filing Date" not in dob_jobs.columns:
+        raise KeyError("Required column 'Filing Date' is missing.")
+
+    filing_dates = pd.to_datetime(
+        dob_jobs["Filing Date"],
+        format="mixed",
+        errors="coerce"
+    )
+
+    monthly_trends = (
+        filing_dates
+        .dropna()
+        .dt.to_period("M")
+        .value_counts()
+        .sort_index()
+        .rename_axis("Month")
+        .reset_index(name="Applications")
+    )
+
+    monthly_trends["Month"] = monthly_trends["Month"].astype(str)
+
+    return monthly_trends
+
 print("Analysis file is working successfully!")

@@ -18,10 +18,28 @@ st.write("Interactive dashboard for analyzing NYC DOB NOW job applications.")
 
 @st.cache_data
 def load_data():
-    data_file = "data/DOB_NOW_Job_Applications_2024H2_2025.csv.xz"
+    data_directory = Path("data")
+    data_archive_name = "DOB_NOW_Job_Applications_2024H2_2025.csv.xz"
+    data_part_pattern = f"{data_archive_name}.part-*"
+
+    data_part_paths = sorted(
+        data_directory.glob(data_part_pattern)
+    )
+
+    if not data_part_paths:
+        raise FileNotFoundError(
+            "No DOB NOW dataset parts were found in the data folder."
+        )
+
+    compressed_archive = BytesIO()
+
+    for data_part_path in data_part_paths:
+        compressed_archive.write(data_part_path.read_bytes())
+
+    compressed_archive.seek(0)
 
     dob_jobs = pd.read_csv(
-        data_file,
+        compressed_archive,
         compression="xz",
         dtype="string"
     )
@@ -63,7 +81,7 @@ else:
 
 
 
-from analysis import calculate_overview_kpis
+from analysis import calculate_overview_kpis, calculate_application_trends
 kpis = calculate_overview_kpis(filtered_data)
 
 st.header("Application Overview KPIs")
@@ -95,6 +113,25 @@ status_counts = (
 
 st.bar_chart(status_counts)
 
+# Application Trends Over Time
+st.header("Application Trends Over Time")
+
+st.write(
+    "This chart shows the number of applications submitted each month."
+)
+
+application_trends = calculate_application_trends(filtered_data)
+
+if not application_trends.empty:
+    st.line_chart(
+        application_trends.set_index("Month")["Applications"]
+    )
+else:
+    st.info(
+        "No application trend data is available for the selected borough(s)."
+    )
+
+
 # DATASET PREVIEW
 
 st.header("Dataset Preview")
@@ -103,8 +140,6 @@ st.dataframe(
     filtered_data.head(10),
     use_container_width=True
 )
-
-
 
 
 # DATASET OVERVIEW
