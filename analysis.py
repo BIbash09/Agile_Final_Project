@@ -20,6 +20,9 @@ APPROVED_STATUSES = frozenset(
 REQUIRED_COLUMNS = ["Filing Status", "Filing Date", "Approved Date"]
 
 
+BOROUGH_REQUIRED_COLUMNS = ["Borough", "Filing Status"]
+
+
 def _processing_days(dob_jobs):
 
     time_taken = dob_jobs["Approved Date"] - dob_jobs["Filing Date"]
@@ -67,6 +70,125 @@ def calculate_overview_kpis(dob_jobs):
         "filings_with_processing_time": int(len(valid_days_taken)),
         "negative_duration_count": negative_duration_count,
     }
+
+def calculate_borough_analysis(dob_jobs):
+    """
+    Calculate application metrics for each borough.
+
+    Args:
+        dob_jobs: DataFrame with at least the 'Borough' and
+            'Filing Status' columns.
+
+    Returns:
+        pandas.DataFrame with one row per borough containing:
+        - Borough
+        - Applications (total filings)
+        - Approved (filings in an approved status)
+        - Approval Rate (%)
+        - Median Days to Approval
+        - Share of Applications (%)
+        Rows are sorted by Applications in descending order.
+    """
+
+    for column_name in BOROUGH_REQUIRED_COLUMNS:
+        if column_name not in dob_jobs.columns:
+            raise KeyError(f"Required column '{column_name}' is missing.")
+
+    borough_data = dob_jobs.copy()
+
+    borough_data["Borough"] = borough_data["Borough"].str.strip()
+
+    borough_data = borough_data[
+        borough_data["Borough"].notna()
+        & (borough_data["Borough"] != "")
+    ]
+
+    if borough_data.empty:
+        return pd.DataFrame(
+            columns=[
+                "Borough",
+                "Applications",
+                "Approved",
+                "Approval Rate (%)",
+                "Median Days to Approval",
+                "Share of Applications (%)",
+            ]
+        )
+
+    total_applications = len(borough_data)
+
+    borough_data["_is_approved"] = borough_data["Filing Status"].isin(
+        APPROVED_STATUSES
+    )
+
+    if {"Filing Date", "Approved Date"}.issubset(borough_data.columns):
+        for column in ["Filing Date", "Approved Date"]:
+            if not pd.api.types.is_datetime64_any_dtype(borough_data[column]):
+                borough_data[column] = pd.to_datetime(
+                    borough_data[column],
+                    format="mixed",
+                    errors="coerce"
+                )
+
+        borough_data["_days_to_approval"] = (
+            (borough_data["Approved Date"] - borough_data["Filing Date"])
+            .dt.total_seconds() / 86400
+        )
+
+        borough_data.loc[
+            borough_data["_days_to_approval"] < 0,
+            "_days_to_approval"
+        ] = float("nan")
+    else:
+        borough_data["_days_to_approval"] = float("nan")
+
+    borough_summary = borough_data.groupby("Borough").agg(
+        Applications=("_is_approved", "size"),
+        Approved=("_is_approved", "sum"),
+        **{"Median Days to Approval": ("_days_to_approval", "median")},
+    )
+
+    borough_summary["Approved"] = borough_summary["Approved"].astype(int)
+
+    borough_summary["Median Days to Approval"] = (
+        borough_summary["Median Days to Approval"].round(1)
+    )
+
+    borough_summary["Approval Rate (%)"] = (
+        borough_summary["Approved"]
+        / borough_summary["Applications"]
+        * 100
+    ).round(1)
+
+    borough_summary["Share of Applications (%)"] = (
+        borough_summary["Applications"]
+        / total_applications
+        * 100
+    ).round(1)
+
+    borough_summary = (
+        borough_summary
+        .rename_axis("Borough")
+        .reset_index()
+    )
+
+    borough_summary = (
+        borough_summary[
+            [
+                "Borough",
+                "Applications",
+                "Approved",
+                "Approval Rate (%)",
+                "Median Days to Approval",
+                "Share of Applications (%)",
+            ]
+        ]
+        .sort_values("Applications", ascending=False)
+        .reset_index(drop=True)
+    )
+
+    return borough_summary
+
 
 def calculate_application_trends(dob_jobs):
     """

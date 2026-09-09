@@ -85,6 +85,7 @@ from analysis import (
     calculate_overview_kpis,
     calculate_application_trends,
     calculate_job_type_analysis
+    calculate_borough_analysis,
 )
 kpis = calculate_overview_kpis(filtered_data)
 
@@ -133,6 +134,43 @@ if not application_trends.empty:
 else:
     st.info(
         "No application trend data is available for the selected borough(s)."
+    )
+
+
+# BOROUGH APPLICATION ANALYSIS (US-05)
+
+st.header("Borough Application Analysis")
+
+st.write(
+    "This section compares filings, approvals, approval rate, and "
+    "median processing time across NYC boroughs."
+)
+
+borough_summary = calculate_borough_analysis(filtered_data)
+
+if not borough_summary.empty:
+    applications_by_borough = borough_summary.set_index("Borough")[
+        "Applications"
+    ]
+
+    st.subheader("Applications by Borough")
+    st.bar_chart(applications_by_borough)
+
+    st.subheader("Borough Comparison")
+    st.dataframe(
+        borough_summary.style.format(
+            {
+                "Approval Rate (%)": "{:.1f}",
+                "Median Days to Approval": "{:.1f}",
+                "Share of Applications (%)": "{:.1f}",
+            },
+            na_rep="n/a"
+        ),
+        use_container_width=True
+    )
+else:
+    st.info(
+        "No borough data is available for the current selection."
     )
 
 
