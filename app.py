@@ -58,35 +58,52 @@ def load_data():
 dob_jobs = load_data()
 
 
-# SIDEBAR FILTER
+# SIDEBAR FILTERS — US-07
 st.sidebar.header("Dashboard Filters")
 
-if "Borough" in dob_jobs.columns:
-    borough_list = sorted(
-        dob_jobs["Borough"].dropna().unique().tolist()
-    )
-
-    selected_borough = st.sidebar.multiselect(
-        "Select Borough",
-        options=borough_list,
-        default=borough_list
-    )
-
-    filtered_data = dob_jobs[
-        dob_jobs["Borough"].isin(selected_borough)
-    ]
-else:
-    filtered_data = dob_jobs
-
-
-
-
-from analysis import (
-    calculate_overview_kpis,
-    calculate_application_trends,
-    calculate_job_type_analysis
-    calculate_borough_analysis,
+# Borough filter
+borough_list = sorted(
+    dob_jobs["Borough"].dropna().unique().tolist()
 )
+
+selected_borough = st.sidebar.multiselect(
+    "Select Borough",
+    options=borough_list,
+    default=borough_list
+)
+
+# Job Type filter
+job_type_list = sorted(
+    dob_jobs["Job Type"].dropna().unique().tolist()
+)
+
+selected_job_type = st.sidebar.multiselect(
+    "Select Job Type",
+    options=job_type_list,
+    default=job_type_list
+)
+
+# Filing Status filter
+filing_status_list = sorted(
+    dob_jobs["Filing Status"].dropna().unique().tolist()
+)
+
+selected_filing_status = st.sidebar.multiselect(
+    "Select Filing Status",
+    options=filing_status_list,
+    default=filing_status_list
+)
+
+# Apply all selected filters
+filtered_data = dob_jobs[
+    dob_jobs["Borough"].isin(selected_borough)
+    & dob_jobs["Job Type"].isin(selected_job_type)
+    & dob_jobs["Filing Status"].isin(selected_filing_status)
+]
+
+
+from analysis import calculate_overview_kpis, calculate_application_trends, calculate_job_type_analysis, calculate_borough_analysis
+
 kpis = calculate_overview_kpis(filtered_data)
 
 st.header("Application Overview KPIs")
