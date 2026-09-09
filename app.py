@@ -81,7 +81,11 @@ else:
 
 
 
-from analysis import calculate_overview_kpis, calculate_application_trends
+from analysis import (
+    calculate_overview_kpis,
+    calculate_application_trends,
+    calculate_job_type_analysis
+)
 kpis = calculate_overview_kpis(filtered_data)
 
 st.header("Application Overview KPIs")
@@ -151,3 +155,34 @@ col1, col2, col3 = st.columns(3)
 col1.metric("Total Rows", f"{len(filtered_data):,}")
 col2.metric("Total Columns", len(filtered_data.columns))
 col3.metric("Missing Values", f"{filtered_data.isna().sum().sum():,}")
+
+
+
+# US-06 — Job Type Analysis
+
+st.header("Job Type Analysis")
+
+st.write(
+    "This chart shows the number of applications for each job type."
+)
+
+job_type_analysis = calculate_job_type_analysis(filtered_data)
+
+if not job_type_analysis.empty:
+
+    st.bar_chart(
+        job_type_analysis.set_index("Job Type")["Applications"]
+    )
+
+    st.subheader("Job Type Summary")
+
+    st.dataframe(
+        job_type_analysis,
+        use_container_width=True
+    )
+
+else:
+
+    st.info(
+        "No job type data is available for the selected borough(s)."
+    )
