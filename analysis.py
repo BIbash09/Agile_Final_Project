@@ -228,31 +228,52 @@ print("Analysis file is working successfully!")
 
 
 # US-06 — Job Type Analysis
-
-
-def calculate_job_type_analysis(dob_jobs):
+def calculate_construction_cost_scale(dob_jobs):
     """
-    Calculate the number of applications for each job type.
+    Calculate construction cost and floor area statistics.
+
+    Missing values are excluded from calculations.
+    Extreme values are identified using the IQR method.
     """
 
-    if "Job Type" not in dob_jobs.columns:
-        raise KeyError("Required column 'Job Type' is missing.")
+    def prepare_numeric_column(data, column_name):
+        return pd.to_numeric(
+            data[column_name],
+            errors="coerce"
+        ).dropna()
 
-    job_type_data = dob_jobs[
-        dob_jobs["Job Type"].notna()
-        & (dob_jobs["Job Type"].str.strip() != "")
-    ].copy()
+    def count_iqr_outliers(series):
+        if len(series) < 4:
+            return 0
 
-    job_type_summary = (
-        job_type_data["Job Type"]
-        .value_counts()
-        .rename_axis("Job Type")
-        .reset_index(name="Applications")
+        q1 = series.quantile(0.25)
+        q3 = series.quantile(0.75)
+        iqr = q3 - q1
+
+        lower_bound = q1 - 1.5 * iqr
+        upper_bound = q3 + 1.5 * iqr
+
+        return int(
+            ((series < lower_bound) | (series > upper_bound)).sum()
+        )
+
+    cost = prepare_numeric_column(
+        dob_jobs,
+        "initial_cost"
     )
 
-    job_type_summary = job_type_summary.sort_values(
-        "Applications",
-        ascending=False
-    ).reset_index(drop=True)
+    floor_area = prepare_numeric_column(
+        dob_jobs,
+        "total_construction_floor_area"
+    )
 
-    return job_type_summary
+    return {
+        "cost_average": cost.mean(),
+        "cost_median": cost.median(),
+        "cost_count": len(cost),
+        "cost_outlier_count": count_iqr_outliers(cost),
+        "floor_area_average": floor_area.mean(),
+        "floor_area_median": floor_area.median(),
+        "floor_area_count": len(floor_area),
+        "floor_area_outlier_count": count_iqr_outliers(floor_area),
+    }
