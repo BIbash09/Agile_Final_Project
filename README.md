@@ -1,49 +1,81 @@
-# NYC DOB NOW Job Applications Data Cleaning
+# NYC DOB NOW Job Applications Dashboard
 
-This project loads, checks, and cleans the supplied NYC DOB NOW job applications dataset in a reproducible Jupyter notebook.
+This project analyzes the NYC DOB NOW Job Applications dataset using Python, pandas, Jupyter Notebook, and Streamlit. It includes data loading and cleaning, summary KPIs, charts, and interactive dashboard filters.
 
-**Author:** Bibash Gautam, Atish Gurung, Bishal Dahal, and Milan Lamsal
+**Authors:** Bibash Gautam, Atish Gurung, Bishal Dahal, and Milan Lamsal
+
+## Main features
+
+- Load and clean the complete original dataset.
+- Display total applications, approved applications, approval rate, and median approval time.
+- Analyze applications by filing status.
+- Show monthly application trends.
+- Compare applications and approval results across NYC boroughs.
+- Analyze the number of applications by job type.
+- Filter the dashboard by Borough, Job Type, and Filing Status.
+- Preview the filtered dataset and its basic information.
 
 ## Project files
 
-- `DOB_NOW_Data_Loading_and_Cleaning.ipynb` — data loading, inspection, cleaning, and validation steps.
-- `KPI_Overview.ipynb` — application overview KPIs (US-03).
-- `Borough_Application_Analysis.ipynb` — borough application analysis (US-05).
-- `app.py` — interactive Streamlit dashboard (KPIs, status analysis, application trends, and borough analysis).
-- `analysis.py` — shared analysis functions used by the dashboard and notebooks.
-- `data/DOB_NOW_Job_Applications_2024H2_2025.csv.xz.part-*` — 11 ordered parts of one losslessly compressed archive containing the complete source CSV. The original 207 MB CSV exceeds GitHub's 100 MB file limit, and the notebook automatically combines the parts in memory.
+- `app.py` — Streamlit dashboard.
+- `analysis.py` — reusable analysis functions.
+- `DOB_NOW_Data_Loading_and_Cleaning.ipynb` — data loading, cleaning, and validation.
+- `KPI_Overview.ipynb` — application overview KPI analysis.
+- `Borough_Application_Analysis.ipynb` — borough-level analysis and charts.
+- `test_job_type_analysis.py` — tests for the job-type analysis function.
+- `data/` — 11 parts of the losslessly compressed source dataset.
 - `requirements.txt` — required Python packages.
 
-## Setup and run
+## Environment setup
+
+Clone the repository and open its folder:
 
 ```bash
 git clone https://github.com/BIbash09/Agile_Final_Project.git
 cd Agile_Final_Project
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-jupyter notebook DOB_NOW_Data_Loading_and_Cleaning.ipynb
 ```
 
-On Windows, activate the environment with `.venv\Scripts\activate`.
+Create a virtual environment:
 
-Run the notebook cells from top to bottom. To export the cleaned CSV, change `SAVE_CLEANED_FILE` to `True` in the final section.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-The data parts require no manual extraction or joining. Keep all 11 files in the `data` folder and the notebook will load them automatically.
+On Windows, activate it with:
 
-## US-05 — Borough Application Analysis
+```powershell
+.venv\Scripts\activate
+```
 
-The borough analysis compares job application activity across the five NYC boroughs. For each borough it reports total applications, approved applications, approval rate, median days to approval, and share of all applications.
+Install the required packages:
 
-**Files added or changed for US-05:**
+```bash
+python -m pip install -r requirements.txt
+```
 
-- `analysis.py` — added `calculate_borough_analysis()` which builds the per-borough summary table.
-- `app.py` — added the "Borough Application Analysis" section (bar chart of applications by borough plus a borough comparison table).
-- `Borough_Application_Analysis.ipynb` — standalone notebook with the borough summary table and charts.
-- `requirements.txt` — added `streamlit` (required by `app.py`) and `matplotlib` (required by the notebooks).
-
-To run the dashboard locally:
+## Run the dashboard
 
 ```bash
 streamlit run app.py
 ```
+
+Streamlit will open the dashboard in your web browser. Use the sidebar to filter the results by Borough, Job Type, and Filing Status.
+
+## Run the notebooks
+
+Start Jupyter Notebook:
+
+```bash
+jupyter notebook
+```
+
+Open a notebook and run its cells from top to bottom.
+
+## Dataset storage
+
+This repository uses the complete dataset provided for the project: **236,544 rows and 95 columns**. The original CSV is about 200 MB, which is larger than GitHub's normal 100 MB file limit.
+
+The CSV was compressed using the lossless XZ format and divided into 11 ordered parts in the `data` folder. Lossless compression reduces the file size without removing or changing any rows, columns, or values. The dashboard and notebooks automatically join the parts in memory and load the full dataset, so no manual extraction is required.
+
+Keep all 11 dataset parts in the `data` folder.

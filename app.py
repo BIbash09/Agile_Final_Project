@@ -58,7 +58,14 @@ def load_data():
 dob_jobs = load_data()
 
 
-# SIDEBAR FILTER
+# SIDEBAR FILTERS — US-07
+st.sidebar.header("Dashboard Filters")
+
+# Borough filter
+borough_list = sorted(
+    dob_jobs["Borough"].dropna().unique().tolist()
+)
+# SIDEBAR FILTERS — US-07
 st.sidebar.header("Dashboard Filters")
 
 # Borough filter
@@ -94,13 +101,15 @@ selected_filing_status = st.sidebar.multiselect(
     default=filing_status_list
 )
 
-# Apply all filters
+# Apply all selected filters
 filtered_data = dob_jobs[
     dob_jobs["Borough"].isin(selected_borough)
     & dob_jobs["Job Type"].isin(selected_job_type)
     & dob_jobs["Filing Status"].isin(selected_filing_status)
 ].copy()
 
+
+# Analysis functions
 from analysis import (
     calculate_overview_kpis,
     calculate_application_trends,
@@ -108,6 +117,7 @@ from analysis import (
     calculate_borough_analysis,
     calculate_construction_cost_scale
 )
+
 kpis = calculate_overview_kpis(filtered_data)
 
 st.header("Application Overview KPIs")
