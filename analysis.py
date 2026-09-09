@@ -224,3 +224,35 @@ def calculate_application_trends(dob_jobs):
     return monthly_trends
 
 print("Analysis file is working successfully!")
+
+
+
+# US-06 — Job Type Analysis
+
+
+def calculate_job_type_analysis(dob_jobs):
+    """
+    Calculate the number of applications for each job type.
+    """
+
+    if "Job Type" not in dob_jobs.columns:
+        raise KeyError("Required column 'Job Type' is missing.")
+
+    job_type_data = dob_jobs[
+        dob_jobs["Job Type"].notna()
+        & (dob_jobs["Job Type"].str.strip() != "")
+    ].copy()
+
+    job_type_summary = (
+        job_type_data["Job Type"]
+        .value_counts()
+        .rename_axis("Job Type")
+        .reset_index(name="Applications")
+    )
+
+    job_type_summary = job_type_summary.sort_values(
+        "Applications",
+        ascending=False
+    ).reset_index(drop=True)
+
+    return job_type_summary
