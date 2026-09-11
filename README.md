@@ -12,6 +12,8 @@ This project analyzes the NYC DOB NOW Job Applications dataset using Python, pan
 - Show monthly application trends.
 - Compare applications and approval results across NYC boroughs.
 - Analyze the number of applications by job type.
+- Analyze construction costs and total construction floor area.
+- Analyze building and dwelling unit changes, including net units added or removed, changes by borough, and story and height changes.
 - Filter the dashboard by Borough, Job Type, and Filing Status.
 - Preview the filtered dataset and its basic information.
 
@@ -22,7 +24,10 @@ This project analyzes the NYC DOB NOW Job Applications dataset using Python, pan
 - `DOB_NOW_Data_Loading_and_Cleaning.ipynb` — data loading, cleaning, and validation.
 - `KPI_Overview.ipynb` — application overview KPI analysis.
 - `Borough_Application_Analysis.ipynb` — borough-level analysis and charts.
+- `Building_and_Dwelling_Unit_Changes.ipynb` — building and dwelling unit change analysis.
 - `test_job_type_analysis.py` — tests for the job-type analysis function.
+- `test_construction_cost_scale.py` — tests for the construction cost and scale analysis function.
+- `test_building_dwelling_changes.py` — tests for the building and dwelling unit changes function.
 - `data/` — 11 parts of the losslessly compressed source dataset.
 - `requirements.txt` — required Python packages.
 
