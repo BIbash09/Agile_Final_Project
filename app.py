@@ -65,6 +65,13 @@ st.sidebar.header("Dashboard Filters")
 borough_list = sorted(
     dob_jobs["Borough"].dropna().unique().tolist()
 )
+# SIDEBAR FILTERS — US-07
+st.sidebar.header("Dashboard Filters")
+
+# Borough filter
+borough_list = sorted(
+    dob_jobs["Borough"].dropna().unique().tolist()
+)
 
 selected_borough = st.sidebar.multiselect(
     "Select Borough",
@@ -99,10 +106,17 @@ filtered_data = dob_jobs[
     dob_jobs["Borough"].isin(selected_borough)
     & dob_jobs["Job Type"].isin(selected_job_type)
     & dob_jobs["Filing Status"].isin(selected_filing_status)
-]
+].copy()
 
 
-from analysis import calculate_overview_kpis, calculate_application_trends, calculate_job_type_analysis, calculate_borough_analysis
+# Analysis functions
+from analysis import (
+    calculate_overview_kpis,
+    calculate_application_trends,
+    calculate_job_type_analysis,
+    calculate_borough_analysis,
+    calculate_construction_cost_scale
+)
 
 kpis = calculate_overview_kpis(filtered_data)
 
@@ -241,3 +255,148 @@ else:
     st.info(
         "No job type data is available for the selected borough(s)."
     )
+
+# US-08 — Construction Cost and Scale Analysis
+
+st.header("Construction Cost and Scale Analysis")
+
+st.write(
+    "This section analyzes construction costs and total construction "
+    "floor area, including average, median, and extreme values."
+)
+
+construction_summary = calculate_construction_cost_scale(filtered_data)
+
+# Summary Metrics
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric(
+    "Average Construction Cost",
+    f"${construction_summary['cost_average']:,.0f}"
+)
+
+col2.metric(
+    "Median Construction Cost",
+    f"${construction_summary['cost_median']:,.0f}"
+)
+
+col3.metric(
+    "Average Floor Area",
+    f"{construction_summary['floor_area_average']:,.0f}"
+)
+
+col4.metric(
+    "Median Floor Area",
+    f"{construction_summary['floor_area_median']:,.0f}"
+)
+
+# Extreme Value Summary
+st.subheader("Extreme Value Summary")
+
+outlier_col1, outlier_col2 = st.columns(2)
+
+outlier_col1.metric(
+    "Construction Cost Outliers",
+    f"{construction_summary['cost_outlier_count']:,}"
+)
+
+outlier_col2.metric(
+    "Floor Area Outliers",
+    f"{construction_summary['floor_area_outlier_count']:,}"
+)
+
+# Construction Cost Visualization
+st.subheader("Construction Cost Analysis")
+
+cost_data = pd.to_numeric(
+    filtered_data["Initial Cost"],
+    errors="coerce"
+)
+
+# Remove missing and negative construction costs
+cost_data = cost_data[
+    cost_data.notna() & (cost_data >= 0)
+]
+
+if not cost_data.empty:
+
+    cost_bins = [
+        -1,
+        10000,
+        50000,
+        100000,
+        500000,
+        1000000,
+        float("inf")
+    ]
+
+    cost_labels = [
+        "$0–$10K",
+        "$10K–$50K",
+        "$50K–$100K",
+        "$100K–$500K",
+        "$500K–$1M",
+        "$1M+"
+    ]
+
+    cost_distribution = pd.cut(
+        cost_data,
+        bins=cost_bins,
+        labels=cost_labels
+    ).value_counts().sort_index()
+
+    st.bar_chart(
+        cost_distribution
+    )
+
+else:
+    st.info("No construction cost data is available.")
+
+# Construction Floor Area Visualization
+st.subheader("Construction Floor Area Analysis")
+
+floor_area_data = pd.to_numeric(
+    filtered_data["Total Construction Floor Area"],
+    errors="coerce"
+)
+
+# Remove missing and negative floor-area values
+floor_area_data = floor_area_data[
+    floor_area_data.notna() & (floor_area_data >= 0)
+]
+
+if not floor_area_data.empty:
+
+    floor_area_bins = [
+        -1,
+        500,
+        1000,
+        2500,
+        5000,
+        10000,
+        50000,
+        float("inf")
+    ]
+
+    floor_area_labels = [
+        "0–500 sq ft",
+        "500–1K sq ft",
+        "1K–2.5K sq ft",
+        "2.5K–5K sq ft",
+        "5K–10K sq ft",
+        "10K–50K sq ft",
+        "50K+ sq ft"
+    ]
+
+    floor_area_distribution = pd.cut(
+        floor_area_data,
+        bins=floor_area_bins,
+        labels=floor_area_labels
+    ).value_counts().sort_index()
+
+    st.bar_chart(
+        floor_area_distribution
+    )
+
+else:
+    st.info("No construction floor area data is available.")
