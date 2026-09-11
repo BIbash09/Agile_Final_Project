@@ -116,7 +116,9 @@ from analysis import (
     calculate_job_type_analysis,
     calculate_borough_analysis,
     calculate_construction_cost_scale,
-    calculate_building_dwelling_changes
+    calculate_building_dwelling_changes,
+    calculate_processing_duration,
+    
 )
 
 kpis = calculate_overview_kpis(filtered_data)
@@ -506,3 +508,85 @@ scale_col2.metric(
     "Applications Changing Height",
     "n/a" if height_changes is None else f"{height_changes:,}"
 )
+
+
+# US-11 — Application Processing Duration
+
+st.header("Application Processing Duration")
+
+st.write(
+    "This section analyzes how long applications take from filing to approval."
+)
+
+processing_duration = calculate_processing_duration(filtered_data)
+
+if not processing_duration.empty:
+
+    # Processing duration metrics
+    average_days = processing_duration["Processing Days"].mean()
+    median_days = processing_duration["Processing Days"].median()
+    minimum_days = processing_duration["Processing Days"].min()
+    maximum_days = processing_duration["Processing Days"].max()
+
+    col1, col2, col3, col4, col5 = st.columns(5)
+
+    col1.metric(
+        "Valid Applications",
+        f"{len(processing_duration):,}"
+    )
+
+    col2.metric(
+        "Average Days",
+        f"{average_days:.1f}"
+    )
+
+    col3.metric(
+        "Median Days",
+        f"{median_days:.1f}"
+    )
+
+    col4.metric(
+        "Minimum Days",
+        f"{minimum_days:.1f}"
+    )
+
+    col5.metric(
+        "Maximum Days",
+        f"{maximum_days:.1f}"
+    )
+
+
+
+
+else:
+ st.info(
+        "No valid processing-duration data is available for the current selection."
+    )
+
+
+st.subheader("Processing Duration Distribution")
+
+duration_data = processing_duration.copy()
+
+duration_data["Duration Range"] = pd.cut(
+    duration_data["Processing Days"],
+    bins=[0, 10, 30, 60, 90, 180, 365, float("inf")],
+    labels=[
+        "0–10 days",
+        "11–30 days",
+        "31–60 days",
+        "61–90 days",
+        "91–180 days",
+        "181–365 days",
+        "365+ days",
+    ],
+    include_lowest=True
+)
+
+duration_distribution = (
+    duration_data["Duration Range"]
+    .value_counts()
+    .sort_index()
+)
+
+st.bar_chart(duration_distribution)

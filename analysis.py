@@ -677,3 +677,52 @@ def calculate_building_dwelling_changes(dob_jobs):
         "change_type_summary": change_type_summary,
         "borough_summary": borough_summary,
     }
+
+
+
+
+# US-11 — Application Processing Duration
+
+
+def calculate_processing_duration(dob_jobs):
+    """
+    Calculate valid application processing duration in days.
+
+    Processing duration is calculated as:
+    Approved Date - Filing Date
+
+    Applications with missing dates or negative durations are excluded.
+    """
+
+    required_columns = ["Filing Date", "Approved Date"]
+
+    for column_name in required_columns:
+        if column_name not in dob_jobs.columns:
+            raise KeyError(f"Required column '{column_name}' is missing.")
+
+    processing_data = dob_jobs[required_columns].copy()
+
+    # Convert required date columns to datetime
+    for column_name in required_columns:
+        processing_data[column_name] = pd.to_datetime(
+            processing_data[column_name],
+            format="mixed",
+            errors="coerce"
+        )
+
+    # Calculate processing duration in days
+    processing_data["Processing Days"] = (
+        processing_data["Approved Date"]
+        - processing_data["Filing Date"]
+    ).dt.total_seconds() / 86400
+
+    # Remove applications with missing or invalid durations
+    processing_data = processing_data.dropna(
+        subset=["Processing Days"]
+    )
+
+    processing_data = processing_data[
+        processing_data["Processing Days"] >= 0
+    ].copy()
+
+    return processing_data
