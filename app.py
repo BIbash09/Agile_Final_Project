@@ -115,7 +115,8 @@ from analysis import (
     calculate_application_trends,
     calculate_job_type_analysis,
     calculate_borough_analysis,
-    calculate_construction_cost_scale
+    calculate_construction_cost_scale,
+    calculate_building_dwelling_changes
 )
 
 kpis = calculate_overview_kpis(filtered_data)
@@ -400,3 +401,108 @@ if not floor_area_data.empty:
 
 else:
     st.info("No construction floor area data is available.")
+
+
+# US-09 — Building and Dwelling Unit Changes
+
+st.header("Building and Dwelling Unit Changes")
+
+st.write(
+    "This section compares proposed and existing dwelling units, stories, "
+    "and building height to show how the selected applications change "
+    "the city's building stock. New-building applications with a blank "
+    "existing unit count are treated as zero existing units."
+)
+
+building_changes = calculate_building_dwelling_changes(filtered_data)
+
+# Summary Metrics
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric(
+    "Net Dwelling Unit Change",
+    f"{building_changes['net_dwelling_unit_change']:+,}"
+)
+
+col2.metric(
+    "Units Added",
+    f"{building_changes['units_added']:,}"
+)
+
+col3.metric(
+    "Units Removed",
+    f"{building_changes['units_removed']:,}"
+)
+
+col4.metric(
+    "Applications with Unit Changes",
+    f"{building_changes['applications_with_unit_increase'] + building_changes['applications_with_unit_decrease']:,}"
+)
+
+# Dwelling Unit Change Types
+
+st.subheader("Dwelling Unit Change Types")
+
+st.write(
+    "This chart counts applications that increase, decrease, or keep "
+    "the number of dwelling units unchanged."
+)
+
+change_type_summary = building_changes["change_type_summary"]
+
+st.bar_chart(
+    change_type_summary.set_index("Dwelling Unit Change")["Applications"]
+)
+
+st.dataframe(
+    change_type_summary,
+    use_container_width=True
+)
+
+# Borough Dwelling Unit Changes
+
+st.subheader("Net Dwelling Units by Borough")
+
+borough_unit_summary = building_changes["borough_summary"]
+
+if not borough_unit_summary.empty:
+
+    st.bar_chart(
+        borough_unit_summary.set_index("Borough")["Net Dwelling Units"]
+    )
+
+    st.dataframe(
+        borough_unit_summary.style.format(
+            {
+                "Median Unit Change": "{:.1f}",
+            },
+            na_rep="n/a"
+        ),
+        use_container_width=True
+    )
+
+else:
+    st.info(
+        "No borough dwelling unit data is available for the current selection."
+    )
+
+# Building Scale Changes
+
+st.subheader("Building Scale Changes")
+
+scale_col1, scale_col2 = st.columns(2)
+
+story_changes = building_changes["story_change_count"]
+
+scale_col1.metric(
+    "Applications Changing Stories",
+    "n/a" if story_changes is None else f"{story_changes:,}"
+)
+
+height_changes = building_changes["height_change_count"]
+
+scale_col2.metric(
+    "Applications Changing Height",
+    "n/a" if height_changes is None else f"{height_changes:,}"
+)
