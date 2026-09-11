@@ -118,7 +118,7 @@ from analysis import (
     calculate_construction_cost_scale,
     calculate_building_dwelling_changes,
     calculate_processing_duration,
-    
+    calculate_processing_performance_by_borough,
 )
 
 kpis = calculate_overview_kpis(filtered_data)
@@ -590,3 +590,86 @@ duration_distribution = (
 )
 
 st.bar_chart(duration_distribution)
+
+
+# US-12 — Processing Performance by Borough
+
+st.header("Processing Performance by Borough")
+
+st.write(
+    "This section compares application processing duration across NYC boroughs, "
+    "including average, median, minimum, and maximum days to approval, and the "
+    "number of applications that exceed the citywide median processing time."
+)
+
+borough_performance = calculate_processing_performance_by_borough(filtered_data)
+
+if not borough_performance.empty:
+
+    # Summary metrics
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Boroughs Compared",
+        f"{len(borough_performance)}"
+    )
+
+    col2.metric(
+        "Total Valid Applications",
+        f"{borough_performance['Applications'].sum():,}"
+    )
+
+    fastest_borough = borough_performance.sort_values(
+        "Median Days", ascending=True
+    ).iloc[0]
+
+    col3.metric(
+        "Fastest Borough (Median)",
+        f"{fastest_borough['Borough']} "
+        f"({fastest_borough['Median Days']:.1f} days)"
+    )
+
+    slowest_borough = borough_performance.iloc[0]
+
+    col4.metric(
+        "Slowest Borough (Median)",
+        f"{slowest_borough['Borough']} "
+        f"({slowest_borough['Median Days']:.1f} days)"
+    )
+
+    # Median Days by Borough chart
+    st.subheader("Median Processing Days by Borough")
+
+    st.bar_chart(
+        borough_performance.set_index("Borough")["Median Days"]
+    )
+
+    # Above Citywide Median chart
+    st.subheader("Applications Above Citywide Median by Borough")
+
+    st.bar_chart(
+        borough_performance.set_index("Borough")[
+            "Above Citywide Median"
+        ]
+    )
+
+    # Detailed table
+    st.subheader("Borough Processing Performance Comparison")
+
+    st.dataframe(
+        borough_performance.style.format(
+            {
+                "Average Days": "{:.1f}",
+                "Median Days": "{:.1f}",
+                "Minimum Days": "{:.1f}",
+                "Maximum Days": "{:.1f}",
+            },
+            na_rep="n/a"
+        ),
+        use_container_width=True
+    )
+
+else:
+    st.info(
+        "No borough processing performance data is available for the current selection."
+    )

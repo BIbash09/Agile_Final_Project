@@ -726,3 +726,149 @@ def calculate_processing_duration(dob_jobs):
     ].copy()
 
     return processing_data
+
+
+# US-12 — Processing Performance by Borough
+
+
+def calculate_processing_performance_by_borough(dob_jobs):
+    """
+    Calculate application processing duration statistics for each borough.
+
+    Processing duration is calculated as:
+        Approved Date - Filing Date
+
+    Applications with missing dates or negative durations are excluded.
+    The result is grouped by borough and includes count, average, median,
+    minimum, and maximum processing days, plus the number of applications
+    that exceed the citywide median processing time.
+
+    Args:
+        dob_jobs: DataFrame with at least the 'Borough', 'Filing Date',
+            and 'Approved Date' columns.
+
+    Returns:
+        pandas.DataFrame with one row per borough containing:
+        - Borough
+        - Applications (valid filings with a processing duration)
+        - Average Days
+        - Median Days
+        - Minimum Days
+        - Maximum Days
+        - Above Citywide Median (count of applications exceeding
+          the citywide median processing time)
+        Rows are sorted by Median Days in descending order.
+    """
+
+    required_columns = ["Borough", "Filing Date", "Approved Date"]
+
+    for column_name in required_columns:
+        if column_name not in dob_jobs.columns:
+            raise KeyError(f"Required column '{column_name}' is missing.")
+
+    processing_data = dob_jobs[required_columns].copy()
+
+    # Convert date columns to datetime
+    for column_name in ["Filing Date", "Approved Date"]:
+        processing_data[column_name] = pd.to_datetime(
+            processing_data[column_name],
+            format="mixed",
+            errors="coerce"
+        )
+
+    # Calculate processing duration in days
+    processing_data["Processing Days"] = (
+        processing_data["Approved Date"]
+        - processing_data["Filing Date"]
+    ).dt.total_seconds() / 86400
+
+    # Remove applications with missing or invalid durations
+    processing_data = processing_data.dropna(
+        subset=["Processing Days"]
+    )
+
+    processing_data = processing_data[
+        processing_data["Processing Days"] >= 0
+    ].copy()
+
+    # Clean borough values
+    processing_data["Borough"] = (
+        processing_data["Borough"].astype("string").str.strip()
+    )
+
+    processing_data = processing_data[
+        processing_data["Borough"].notna()
+        & (processing_data["Borough"] != "")
+    ].copy()
+
+    if processing_data.empty:
+        return pd.DataFrame(
+            columns=[
+                "Borough",
+                "Applications",
+                "Average Days",
+                "Median Days",
+                "Minimum Days",
+                "Maximum Days",
+                "Above Citywide Median",
+            ]
+        )
+
+    # Citywide median for comparison
+    citywide_median = processing_data["Processing Days"].median()
+
+    borough_performance = processing_data.groupby("Borough").agg(
+        Applications=("Processing Days", "size"),
+        **{
+            "Average Days": ("Processing Days", "mean"),
+            "Median Days": ("Processing Days", "median"),
+            "Minimum Days": ("Processing Days", "min"),
+            "Maximum Days": ("Processing Days", "max"),
+        },
+    )
+
+    # Count applications exceeding the citywide median
+    above_median = processing_data.assign(
+        _above_median=processing_data["Processing Days"] > citywide_median
+    ).groupby("Borough")["_above_median"].sum().astype(int)
+
+    borough_performance["Above Citywide Median"] = above_median
+
+    # Round numeric columns
+    for column_name in [
+        "Average Days",
+        "Median Days",
+        "Minimum Days",
+        "Maximum Days",
+    ]:
+        borough_performance[column_name] = (
+            borough_performance[column_name].round(1)
+        )
+
+    borough_performance["Applications"] = (
+        borough_performance["Applications"].astype(int)
+    )
+
+    borough_performance = (
+        borough_performance
+        .rename_axis("Borough")
+        .reset_index()
+    )
+
+    borough_performance = (
+        borough_performance[
+            [
+                "Borough",
+                "Applications",
+                "Average Days",
+                "Median Days",
+                "Minimum Days",
+                "Maximum Days",
+                "Above Citywide Median",
+            ]
+        ]
+        .sort_values("Median Days", ascending=False)
+        .reset_index(drop=True)
+    )
+
+    return borough_performance
