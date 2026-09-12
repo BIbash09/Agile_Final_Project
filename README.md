@@ -14,6 +14,8 @@ This project analyzes the NYC DOB NOW Job Applications dataset using Python, pan
 - Analyze the number of applications by job type.
 - Analyze construction costs and total construction floor area.
 - Analyze building and dwelling unit changes, including net units added or removed, changes by borough, and story and height changes.
+- Analyze application processing duration, including average, median, minimum, and maximum days to approval.
+- Compare processing performance across boroughs, including median days, range, and applications exceeding the citywide median.
 - Filter the dashboard by Borough, Job Type, and Filing Status.
 - Preview the filtered dataset and its basic information.
 
@@ -28,6 +30,8 @@ This project analyzes the NYC DOB NOW Job Applications dataset using Python, pan
 - `test_job_type_analysis.py` — tests for the job-type analysis function.
 - `test_construction_cost_scale.py` — tests for the construction cost and scale analysis function.
 - `test_building_dwelling_changes.py` — tests for the building and dwelling unit changes function.
+- `test_processing_duration.py` — tests for the processing duration function.
+- `test_processing_performance_by_borough.py` — tests for the processing performance by borough function.
 - `data/` — 11 parts of the losslessly compressed source dataset.
 - `requirements.txt` — required Python packages.
 
