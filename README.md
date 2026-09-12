@@ -9,14 +9,16 @@ job types, work types, and construction scale.
 
 ## Main features
 
-- Load and clean the complete original project dataset.
-- Display distinct job filings, approved filings, approval rate, and median
-  approval time.
-- Show the top 10 filing statuses and monthly filing trends.
-- Compare filing and approval results across NYC boroughs.
-- Analyze filings by Job Type.
-- Analyze the Work Type disciplines selected within filings.
-- Analyze construction cost and total construction floor area.
+- Load and clean the complete original dataset.
+- Display total applications, approved applications, approval rate, and median approval time.
+- Analyze applications by filing status.
+- Show monthly application trends.
+- Compare applications and approval results across NYC boroughs.
+- Analyze the number of applications by job type.
+- Analyze construction costs and total construction floor area.
+- Analyze building and dwelling unit changes, including net units added or removed, changes by borough, and story and height changes.
+- Analyze application processing duration, including average, median, minimum, and maximum days to approval.
+- Compare processing performance across boroughs, including median days, range, and applications exceeding the citywide median.
 - Filter the dashboard by Borough, Job Type, and Filing Status.
 - Preview filtered source rows and basic dataset information.
 
@@ -49,10 +51,12 @@ Filings dataset](https://data.cityofnewyork.us/d/w9ak-ipjd).
   validation.
 - `KPI_Overview.ipynb` — application overview KPI analysis.
 - `Borough_Application_Analysis.ipynb` — borough-level analysis and charts.
-- `test_job_type_analysis.py` — Job Type tests.
-- `test_work_type_analysis.py` — Work Type tests.
-- `test_overview_kpis.py` — filing-grain and approval-definition tests.
-- `test_construction_cost_scale.py` — construction metric tests.
+- `Building_and_Dwelling_Unit_Changes.ipynb` — building and dwelling unit change analysis.
+- `test_job_type_analysis.py` — tests for the job-type analysis function.
+- `test_construction_cost_scale.py` — tests for the construction cost and scale analysis function.
+- `test_building_dwelling_changes.py` — tests for the building and dwelling unit changes function.
+- `test_processing_duration.py` — tests for the processing duration function.
+- `test_processing_performance_by_borough.py` — tests for the processing performance by borough function.
 - `data/` — 11 parts of the losslessly compressed source dataset.
 - `requirements.txt` — required Python packages.
 

@@ -115,7 +115,19 @@ filtered_data = dob_jobs[
 ].copy()
 
 
-# APPLICATION OVERVIEW
+# Analysis functions
+from analysis import (
+    calculate_overview_kpis,
+    calculate_application_trends,
+    calculate_job_type_analysis,
+    calculate_borough_analysis,
+    calculate_construction_cost_scale,
+    calculate_building_dwelling_changes,
+    calculate_processing_duration,
+    calculate_processing_performance_by_borough,
+     prepare_geographic_application_map,
+)
+
 kpis = calculate_overview_kpis(filtered_data)
 
 st.header("Application Overview KPIs")
@@ -353,4 +365,308 @@ if not floor_area_data.empty:
     ).value_counts().sort_index()
     st.bar_chart(floor_area_distribution)
 else:
-    st.info("No construction floor area data is available for the selected filters.")
+    st.info("No construction floor area data is available.")
+
+
+# US-09 — Building and Dwelling Unit Changes
+
+st.header("Building and Dwelling Unit Changes")
+
+st.write(
+    "This section compares proposed and existing dwelling units, stories, "
+    "and building height to show how the selected applications change "
+    "the city's building stock. New-building applications with a blank "
+    "existing unit count are treated as zero existing units."
+)
+
+building_changes = calculate_building_dwelling_changes(filtered_data)
+
+# Summary Metrics
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric(
+    "Net Dwelling Unit Change",
+    f"{building_changes['net_dwelling_unit_change']:+,}"
+)
+
+col2.metric(
+    "Units Added",
+    f"{building_changes['units_added']:,}"
+)
+
+col3.metric(
+    "Units Removed",
+    f"{building_changes['units_removed']:,}"
+)
+
+col4.metric(
+    "Applications with Unit Changes",
+    f"{building_changes['applications_with_unit_increase'] + building_changes['applications_with_unit_decrease']:,}"
+)
+
+# Dwelling Unit Change Types
+
+st.subheader("Dwelling Unit Change Types")
+
+st.write(
+    "This chart counts applications that increase, decrease, or keep "
+    "the number of dwelling units unchanged."
+)
+
+change_type_summary = building_changes["change_type_summary"]
+
+st.bar_chart(
+    change_type_summary.set_index("Dwelling Unit Change")["Applications"]
+)
+
+st.dataframe(
+    change_type_summary,
+    use_container_width=True
+)
+
+# Borough Dwelling Unit Changes
+
+st.subheader("Net Dwelling Units by Borough")
+
+borough_unit_summary = building_changes["borough_summary"]
+
+if not borough_unit_summary.empty:
+
+    st.bar_chart(
+        borough_unit_summary.set_index("Borough")["Net Dwelling Units"]
+    )
+
+    st.dataframe(
+        borough_unit_summary.style.format(
+            {
+                "Median Unit Change": "{:.1f}",
+            },
+            na_rep="n/a"
+        ),
+        use_container_width=True
+    )
+
+else:
+    st.info(
+        "No borough dwelling unit data is available for the current selection."
+    )
+
+# Building Scale Changes
+
+st.subheader("Building Scale Changes")
+
+scale_col1, scale_col2 = st.columns(2)
+
+story_changes = building_changes["story_change_count"]
+
+scale_col1.metric(
+    "Applications Changing Stories",
+    "n/a" if story_changes is None else f"{story_changes:,}"
+)
+
+height_changes = building_changes["height_change_count"]
+
+scale_col2.metric(
+    "Applications Changing Height",
+    "n/a" if height_changes is None else f"{height_changes:,}"
+)
+
+
+# US-11 — Application Processing Duration
+
+st.header("Application Processing Duration")
+
+st.write(
+    "This section analyzes how long applications take from filing to approval."
+)
+
+processing_duration = calculate_processing_duration(filtered_data)
+
+if not processing_duration.empty:
+
+    # Processing duration metrics
+    average_days = processing_duration["Processing Days"].mean()
+    median_days = processing_duration["Processing Days"].median()
+    minimum_days = processing_duration["Processing Days"].min()
+    maximum_days = processing_duration["Processing Days"].max()
+
+    col1, col2, col3, col4, col5 = st.columns(5)
+
+    col1.metric(
+        "Valid Applications",
+        f"{len(processing_duration):,}"
+    )
+
+    col2.metric(
+        "Average Days",
+        f"{average_days:.1f}"
+    )
+
+    col3.metric(
+        "Median Days",
+        f"{median_days:.1f}"
+    )
+
+    col4.metric(
+        "Minimum Days",
+        f"{minimum_days:.1f}"
+    )
+
+    col5.metric(
+        "Maximum Days",
+        f"{maximum_days:.1f}"
+    )
+
+
+
+
+else:
+ st.info(
+        "No valid processing-duration data is available for the current selection."
+    )
+
+
+st.subheader("Processing Duration Distribution")
+
+duration_data = processing_duration.copy()
+
+duration_data["Duration Range"] = pd.cut(
+    duration_data["Processing Days"],
+    bins=[0, 10, 30, 60, 90, 180, 365, float("inf")],
+    labels=[
+        "0–10 days",
+        "11–30 days",
+        "31–60 days",
+        "61–90 days",
+        "91–180 days",
+        "181–365 days",
+        "365+ days",
+    ],
+    include_lowest=True
+)
+
+duration_distribution = (
+    duration_data["Duration Range"]
+    .value_counts()
+    .sort_index()
+)
+
+st.bar_chart(duration_distribution)
+
+
+# US-12 — Processing Performance by Borough
+
+st.header("Processing Performance by Borough")
+
+st.write(
+    "This section compares application processing duration across NYC boroughs, "
+    "including average, median, minimum, and maximum days to approval, and the "
+    "number of applications that exceed the citywide median processing time."
+)
+
+borough_performance = calculate_processing_performance_by_borough(filtered_data)
+
+if not borough_performance.empty:
+
+    # Summary metrics
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Boroughs Compared",
+        f"{len(borough_performance)}"
+    )
+
+    col2.metric(
+        "Total Valid Applications",
+        f"{borough_performance['Applications'].sum():,}"
+    )
+
+    fastest_borough = borough_performance.sort_values(
+        "Median Days", ascending=True
+    ).iloc[0]
+
+    col3.metric(
+        "Fastest Borough (Median)",
+        f"{fastest_borough['Borough']} "
+        f"({fastest_borough['Median Days']:.1f} days)"
+    )
+
+    slowest_borough = borough_performance.iloc[0]
+
+    col4.metric(
+        "Slowest Borough (Median)",
+        f"{slowest_borough['Borough']} "
+        f"({slowest_borough['Median Days']:.1f} days)"
+    )
+
+    # Median Days by Borough chart
+    st.subheader("Median Processing Days by Borough")
+
+    st.bar_chart(
+        borough_performance.set_index("Borough")["Median Days"]
+    )
+
+    # Above Citywide Median chart
+    st.subheader("Applications Above Citywide Median by Borough")
+
+    st.bar_chart(
+        borough_performance.set_index("Borough")[
+            "Above Citywide Median"
+        ]
+    )
+
+    # Detailed table
+    st.subheader("Borough Processing Performance Comparison")
+
+    st.dataframe(
+        borough_performance.style.format(
+            {
+                "Average Days": "{:.1f}",
+                "Median Days": "{:.1f}",
+                "Minimum Days": "{:.1f}",
+                "Maximum Days": "{:.1f}",
+            },
+            na_rep="n/a"
+        ),
+        use_container_width=True
+    )
+
+else:
+    st.info(
+        "No borough processing performance data is available for the current selection."
+    )
+
+# US-13 — Geographic Application Map
+
+st.header("Geographic Application Map")
+
+st.write(
+    "This map shows the geographic distribution of NYC DOB NOW "
+    "job applications based on available latitude and longitude coordinates."
+)
+
+geographic_data = prepare_geographic_application_map(filtered_data)
+
+if not geographic_data.empty:
+
+    map_data = geographic_data[
+        ["Latitude", "Longitude"]
+    ].copy()
+
+    st.map(
+        map_data,
+        latitude="Latitude",
+        longitude="Longitude"
+    )
+
+    st.write(
+        f"Showing {len(geographic_data):,} applications "
+        "with valid geographic coordinates."
+    )
+
+else:
+    st.info(
+        "No geographic application data is available "
+        "for the current selection."
+    )
