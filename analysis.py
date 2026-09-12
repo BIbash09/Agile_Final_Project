@@ -872,3 +872,37 @@ def calculate_processing_performance_by_borough(dob_jobs):
     )
 
     return borough_performance
+
+def prepare_geographic_application_map(data):
+    """
+    Prepare NYC DOB NOW application data for geographic mapping.
+
+    Keeps records with valid latitude and longitude values and
+    returns the geographic fields needed for the application map.
+    """
+
+    map_data = data.copy()
+
+    # Convert coordinates to numeric values
+    map_data["Latitude"] = pd.to_numeric(
+        map_data["Latitude"],
+        errors="coerce"
+    )
+
+    map_data["Longitude"] = pd.to_numeric(
+        map_data["Longitude"],
+        errors="coerce"
+    )
+
+    # Remove records without valid coordinates
+    map_data = map_data.dropna(
+        subset=["Latitude", "Longitude"]
+    )
+
+    # Keep valid NYC coordinate ranges
+    map_data = map_data[
+        map_data["Latitude"].between(-90, 90)
+        & map_data["Longitude"].between(-180, 180)
+    ]
+
+    return map_data

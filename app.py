@@ -119,6 +119,7 @@ from analysis import (
     calculate_building_dwelling_changes,
     calculate_processing_duration,
     calculate_processing_performance_by_borough,
+     prepare_geographic_application_map,
 )
 
 kpis = calculate_overview_kpis(filtered_data)
@@ -672,4 +673,38 @@ if not borough_performance.empty:
 else:
     st.info(
         "No borough processing performance data is available for the current selection."
+    )
+
+# US-13 — Geographic Application Map
+
+st.header("Geographic Application Map")
+
+st.write(
+    "This map shows the geographic distribution of NYC DOB NOW "
+    "job applications based on available latitude and longitude coordinates."
+)
+
+geographic_data = prepare_geographic_application_map(filtered_data)
+
+if not geographic_data.empty:
+
+    map_data = geographic_data[
+        ["Latitude", "Longitude"]
+    ].copy()
+
+    st.map(
+        map_data,
+        latitude="Latitude",
+        longitude="Longitude"
+    )
+
+    st.write(
+        f"Showing {len(geographic_data):,} applications "
+        "with valid geographic coordinates."
+    )
+
+else:
+    st.info(
+        "No geographic application data is available "
+        "for the current selection."
     )
