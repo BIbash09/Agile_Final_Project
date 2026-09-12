@@ -1005,3 +1005,89 @@ def prepare_geographic_application_map(data):
     ]
 
     return map_data
+
+def generate_dashboard_insights(
+    kpis,
+    borough_summary,
+    job_type_summary,
+    work_type_summary,
+    application_trends,
+):
+    """Generate descriptive insights from the filtered dashboard results."""
+
+    total_filings = int(kpis.get("total_filings", 0) or 0)
+
+    if total_filings == 0:
+        return []
+
+    insights = []
+
+    approved_count = int(kpis.get("approved_count", 0) or 0)
+    approval_rate = kpis.get("approval_rate_percent")
+
+    if approval_rate is not None and pd.notna(approval_rate):
+        insights.append(
+            f"{approved_count:,} of {total_filings:,} distinct filings "
+            f"have an Approved Date ({approval_rate:.1f}%)."
+        )
+
+    median_days = kpis.get("median_processing_days")
+    valid_processing_count = int(
+        kpis.get("filings_with_processing_time", 0) or 0
+    )
+
+    if median_days is not None and pd.notna(median_days):
+        coverage = (
+            valid_processing_count / total_filings * 100
+        )
+
+        insights.append(
+            f"The median approval time is {median_days:.1f} days, "
+            f"based on {valid_processing_count:,} filings "
+            f"({coverage:.1f}% of selected filings)."
+        )
+
+    if not borough_summary.empty:
+        top_borough = borough_summary.iloc[0]
+
+        insights.append(
+            f"{top_borough['Borough']} has the most selected filings "
+            f"with {int(top_borough['Distinct Filings']):,}."
+        )
+
+    if not job_type_summary.empty:
+        top_job_type = job_type_summary.iloc[0]
+
+        insights.append(
+            f"{top_job_type['Job Type']} is the most common Job Type "
+            f"with {int(top_job_type['Distinct Filings']):,} "
+            f"distinct filings."
+        )
+
+    active_work_types = work_type_summary[
+        work_type_summary["Distinct Filings"] > 0
+    ]
+
+    if not active_work_types.empty:
+        top_work_type = active_work_types.iloc[0]
+
+        insights.append(
+            f"{top_work_type['Work Type']} is the most common Work Type "
+            f"with {int(top_work_type['Distinct Filings']):,} "
+            f"distinct filings."
+        )
+
+    if not application_trends.empty:
+        peak_index = application_trends[
+            "Distinct Filings"
+        ].idxmax()
+
+        peak_month = application_trends.loc[peak_index]
+
+        insights.append(
+            f"{peak_month['Month']} has the highest monthly filing "
+            f"volume with {int(peak_month['Distinct Filings']):,} "
+            f"distinct filings."
+        )
+
+    return insights

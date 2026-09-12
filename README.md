@@ -21,6 +21,7 @@ job types, work types, and construction scale.
 - Compare processing performance across boroughs, including median days, range, and applications exceeding the citywide median.
 - Filter the dashboard by Borough, Job Type, and Filing Status.
 - Preview filtered source rows and basic dataset information.
+- Generate a filter-aware dashboard summary and descriptive key insights.
 
 ## Metric definitions
 

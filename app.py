@@ -14,6 +14,8 @@ from analysis import (
     calculate_job_type_analysis,
     calculate_overview_kpis,
     calculate_work_type_analysis,
+    
+
 )
 
 
@@ -126,11 +128,37 @@ from analysis import (
     calculate_processing_duration,
     calculate_processing_performance_by_borough,
      prepare_geographic_application_map,
+     generate_dashboard_insights,
 )
 
+# Calculate these results once and reuse them throughout the dashboard.
 kpis = calculate_overview_kpis(filtered_data)
 
-st.header("Application Overview KPIs")
+application_trends = calculate_application_trends(
+    filtered_data
+)
+
+borough_summary = calculate_borough_analysis(
+    filtered_data
+)
+
+job_type_summary = calculate_job_type_analysis(
+    filtered_data
+)
+
+work_type_summary = calculate_work_type_analysis(
+    filtered_data
+)
+
+dashboard_insights = generate_dashboard_insights(
+    kpis=kpis,
+    borough_summary=borough_summary,
+    job_type_summary=job_type_summary,
+    work_type_summary=work_type_summary,
+    application_trends=application_trends,
+)
+
+st.header("Dashboard Insights")
 st.caption(
     "Counts use distinct Job Filing Number values within the current filters. "
     "A filing is approved when it has a valid Approved Date."
@@ -152,7 +180,24 @@ col4.metric(
     "n/a" if pd.isna(days) else f"{days:.1f}",
 )
 
+st.subheader("Key Insights")
 
+if dashboard_insights:
+    insight_list = "\n".join(
+        f"- {insight}"
+        for insight in dashboard_insights
+    )
+
+    st.markdown(insight_list)
+else:
+    st.info(
+        "No insights are available for the selected filters."
+    )
+
+st.caption(
+    "Insights are descriptive and reflect the active dashboard "
+    "filters. They do not establish why a pattern occurred."
+)
 # APPLICATION STATUS ANALYSIS
 st.header("Top 10 Filing Statuses")
 st.write(
